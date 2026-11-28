@@ -12,7 +12,7 @@ WINDOWS_ZIP := build/jolt-windows-x64.zip
 # Android and iOS have two flavors: dev installs next to prod.
 FLAVOR ?= dev
 
-.PHONY: help deps gen analyze test coverage run build-android build-windows \
+.PHONY: help deps gen analyze test coverage run run-windows build-android build-windows \
 	package-windows clean
 
 # $(info) is printed by make itself: same output under cmd and sh.
@@ -24,6 +24,7 @@ help:
 	$(info make test             Run all tests)
 	$(info make coverage         Run tests with coverage)
 	$(info make run              Run on a phone - FLAVOR=dev (default) or prod)
+	$(info make run-windows      Run the Windows app - on Windows)
 	$(info make build-android    Release prod APK in build/app/outputs/flutter-apk)
 	$(info make build-windows    Release app in $(WINDOWS_RELEASE) - on Windows)
 	$(info make package-windows  Portable zip $(WINDOWS_ZIP) - on Windows)
@@ -47,6 +48,10 @@ coverage:
 
 run:
 	$(FLUTTER) run --flavor $(FLAVOR)
+
+# Windows has no flavor.
+run-windows:
+	$(FLUTTER) run -d windows
 
 build-android:
 	$(FLUTTER) build apk --release --flavor prod
