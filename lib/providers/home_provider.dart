@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:jolt/core/platform.dart';
 import 'package:jolt/models/tapo_device.dart';
 import 'package:jolt/providers/auth_provider.dart';
 import 'package:jolt/providers/services.dart';
@@ -143,6 +144,9 @@ class HomeNotifier extends Notifier<HomeState> {
 
     final service = _service;
     final deadline = _now().add(_powerOffDelay);
+    // iOS suspends the app in the background: the plug counts down itself.
+    final countsDown =
+        service?.schedulePowerOff(ip, _powerOffDelay) ?? Future.value(false);
     _powerOffTimers.remove(ip)?.cancel();
     _powerOffTimers[ip] = Timer.periodic(_countdownTick, (_) {
       if (!_isCurrent(service)) return;
@@ -153,16 +157,35 @@ class HomeNotifier extends Notifier<HomeState> {
       }
 
       _stopPowerOff(ip);
-      // The plug may have been turned back on since, as by the widget toggle
-      // that woke the app: a command now would undo it, and logging in would
-      // drop the session of that toggle.
-      if (remaining < -_suspendedAfter) return;
+      if (remaining < -_suspendedAfter) {
+        unawaited(_endSuspendedPowerOff(ip, service, countsDown));
+        return;
+      }
       // Already off, unless the plug could not count down itself.
       unawaited(_turnOffDevice(ip));
     });
     _setPowerOffRemaining(ip, _powerOffDelay);
-    // iOS suspends the app in the background: the plug counts down itself.
-    unawaited(service?.schedulePowerOff(ip, _powerOffDelay));
+  }
+
+  /// Ends a countdown that the app, suspended, noticed late. A plug that
+  /// counted down may have been turned back on since, as by the widget toggle
+  /// that woke the app: a command now would undo it, and logging in would
+  /// drop the session of that toggle.
+  Future<void> _endSuspendedPowerOff(
+    String ip,
+    TapoService? service,
+    Future<bool> countsDown,
+  ) async {
+    final plugTurnsOff = await countsDown;
+    // A countdown started meanwhile takes over.
+    if (!_isCurrent(service) || _powerOffTimers.containsKey(ip)) return;
+    if (!plugTurnsOff) {
+      // Still on, as nothing turned it off: the app does, late.
+      await _turnOffDevice(ip);
+    } else if (!supportsHomeWidgets) {
+      // Without widgets, no toggle is running: show that the plug turned off.
+      await refresh(silent: true);
+    }
   }
 
   void _setPowerOffRemaining(String ip, Duration remaining) {
