@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -121,12 +122,22 @@ class HomeNotifier extends Notifier<HomeState> {
     _inFlightLoad = null;
     if (service == null) return const HomeState();
 
-    // State cannot change during build: the first load starts right after.
-    _inFlightLoad = Future.microtask(() async {
-      if (_isCurrent(service)) await loadDevices();
-    });
+    // A plug keeps a single session: logging in now would drop the widget
+    // toggle's. The home screen loads the plugs once the app resumes.
+    if (!_startedInBackground) {
+      // State cannot change during build: the first load starts right after.
+      _inFlightLoad = Future.microtask(() async {
+        if (_isCurrent(service)) await loadDevices();
+      });
+    }
     return const HomeState(isLoading: true);
   }
+
+  /// Whether iOS started the app in the background for a widget toggle: its
+  /// scene is reconnected but not resumed.
+  bool get _startedInBackground =>
+      startsAppInBackgroundForWidgets &&
+      WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
 
   /// Whether work started with [service] may still publish its results: the
   /// account has not changed meanwhile.
