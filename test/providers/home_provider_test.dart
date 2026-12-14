@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jolt/models/tapo_device.dart';
@@ -84,6 +85,51 @@ void main() {
 
         expect(state(), const HomeState());
         verifyNever(storage.getDeviceIps());
+      });
+
+      group('on iOS', () {
+        late TestWidgetsFlutterBinding binding;
+
+        setUp(() {
+          binding = TestWidgetsFlutterBinding.ensureInitialized();
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        });
+
+        Future<void> startApp(AppLifecycleState lifecycle) async {
+          binding.handleAppLifecycleStateChanged(lifecycle);
+          await container.read(authProvider.future);
+          container.read(homeProvider);
+          await pumpEventQueue();
+        }
+
+        test('leaves the plugs to the widget toggle that made iOS start '
+            'the app in the background', () async {
+          // The scene iOS reconnects in the background never resumes.
+          await startApp(AppLifecycleState.inactive);
+
+          verifyNever(tapo.getDeviceState(any));
+          expect(state().isLoading, isTrue);
+        });
+
+        test('loads the plugs once an app started in the background '
+            'shows', () async {
+          await startApp(AppLifecycleState.inactive);
+
+          // What the home screen does when the app resumes.
+          await container.read(homeProvider.notifier).refresh();
+
+          verify(tapo.getDeviceState(_ip)).called(1);
+          expect(state().devices, [TestFixtures.onlineDevice()]);
+          expect(state().isLoading, isFalse);
+        });
+
+        test('loads the plugs of an app started in the foreground', () async {
+          await startApp(AppLifecycleState.resumed);
+
+          verify(tapo.getDeviceState(_ip)).called(1);
+          expect(state().devices, [TestFixtures.onlineDevice()]);
+        });
       });
     });
 

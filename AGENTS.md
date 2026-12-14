@@ -76,7 +76,10 @@ TapoService tries KLAP first, falls back to TPAP. Sessions cached per device IP.
   `ConfigScreen` otherwise: there is no imperative navigation.
 - `homeProvider` (`Notifier<HomeState>`): plugs, loading, errors, toggles and
   power-off countdowns, shared by the window and the tray. It rebuilds on
-  account change and loads the plugs itself. Async work checks that the
+  account change and loads the plugs itself, except when iOS started the app
+  in the background for a widget toggle: a plug keeps a single session, so it
+  leaves them to the toggle and the home screen loads them once the app
+  resumes. Async work checks that the
   account did not change meanwhile before publishing. `plugListProvider` and
   `plugProvider(ip)` project it so a countdown tick only rebuilds its card.
   The plug runs each power-off countdown itself (`add_countdown_rule`), as

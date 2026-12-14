@@ -18,6 +18,12 @@ bool get supportsHomeWidgets =>
 bool get usesWidgetBackgroundCallback =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+/// iOS launches the app in the background to perform a widget toggle and
+/// reconnects its scene, which starts the app's engine next to the toggle's
+/// own (`widgetToggleMain`).
+bool get startsAppInBackgroundForWidgets =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
 /// Only iOS has the widget of two plugs: Android has no `JoltPairWidget`.
 bool get hasPairWidget =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
