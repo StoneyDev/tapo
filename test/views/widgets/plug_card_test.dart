@@ -232,11 +232,13 @@ void main() {
         await tester.pumpAndSettle();
 
         // The same keyboard as the configuration's IP field.
-        expect(tester.testTextInput.setClientArgs?['inputType'], {
-          'name': 'TextInputType.number',
-          'signed': true,
-          'decimal': true,
-        });
+        expect(
+          tester.testTextInput.setClientArgs?['inputType'],
+          const TextInputType.numberWithOptions(
+            signed: true,
+            decimal: true,
+          ).toJson(),
+        );
       });
 
       testWidgets('save with valid changed IP calls onEditIp', (tester) async {

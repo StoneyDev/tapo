@@ -111,11 +111,13 @@ void main() {
 
         // iOS shows its numbers and punctuation keyboard for signed numbers:
         // its decimal pad has the locale's separator, a comma in French.
-        expect(tester.testTextInput.setClientArgs?['inputType'], {
-          'name': 'TextInputType.number',
-          'signed': true,
-          'decimal': true,
-        });
+        expect(
+          tester.testTextInput.setClientArgs?['inputType'],
+          const TextInputType.numberWithOptions(
+            signed: true,
+            decimal: true,
+          ).toJson(),
+        );
       });
 
       testWidgets('an empty IP field adds nothing', (tester) async {
